@@ -1,0 +1,69 @@
+name: Metid
+options:
+  bundleIdPrefix: dev.metid
+  deploymentTarget:
+    macOS: "26.0"
+  xcodeVersion: "27.1"
+  developmentLanguage: en
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Local builds are signed ad hoc; set DEVELOPMENT_TEAM before distributing.
+    CODE_SIGN_STYLE: Automatic
+    CODE_SIGN_IDENTITY: "-"
+    ENABLE_HARDENED_RUNTIME: YES
+targets:
+  Metid:
+    type: application
+    platform: macOS
+    sources:
+      - path: Metid
+      # ExifTool's Perl libraries (the script itself is copied by scripts/bundle-tools.sh).
+      - path: ../src-tauri/resources/exiftool
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.metid.native
+        PRODUCT_NAME: Metid
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Metid
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_NSRemovableVolumesUsageDescription: Metid reads and edits metadata of files on removable volumes you open.
+        INFOPLIST_KEY_NSNetworkVolumesUsageDescription: Metid reads and edits metadata of files on network volumes you open.
+        INFOPLIST_KEY_NSDocumentsFolderUsageDescription: Metid reads and edits metadata of files in Documents that you open.
+        INFOPLIST_KEY_NSDownloadsFolderUsageDescription: Metid reads and edits metadata of files in Downloads that you open.
+        INFOPLIST_KEY_NSDesktopFolderUsageDescription: Metid reads and edits metadata of files on the Desktop that you open.
+        # Not sandboxed: it runs ExifTool and mkvpropedit as helper processes on any file you choose.
+        ENABLE_APP_SANDBOX: NO
+        CODE_SIGN_ENTITLEMENTS: Metid/Metid.entitlements
+    postBuildScripts:
+      - name: Bundle ExifTool and mkvpropedit
+        script: '"${SRCROOT}/scripts/bundle-tools.sh"'
+        basedOnDependencyAnalysis: false
+  MetidTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: MetidTests
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: dev.metid.native.tests
+    dependencies:
+      - target: Metid
+schemes:
+  Metid:
+    build:
+      targets:
+        Metid: all
+        MetidTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - MetidTests
